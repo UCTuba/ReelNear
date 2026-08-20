@@ -1,21 +1,31 @@
 # ReelNear
 
-ReelNear is a privacy-conscious UK cinema discovery experience. It helps people set an approximate location, browse nearby films, compare cinema showtimes and availability signals, and continue to the cinema's official website to complete a booking.
+ReelNear is a privacy-conscious UK cinema discovery experience. A visitor can enter a full UK postcode or share device location, load nearby films and published showtimes from a licensed cinema provider, and continue to the cinema's official website to confirm seats and book.
 
 ## What is included
 
-- Browser geolocation with a town/postcode fallback
-- Nearby cinema data for London, Manchester, Birmingham, Edinburgh and Bristol
-- Movie search, genre filters and date switching
-- Clear available, filling-fast, last-seats and sold-out states
-- Official outbound links for the final booking step
-- Responsive layouts for mobile and desktop
-- Accessible controls and reduced-motion support
+- Exact full-postcode geocoding through Postcodes.io
+- High-accuracy browser geolocation with postcode reverse lookup
+- A server-side MovieGlu adapter for nearby cinemas, live films and published showtimes
+- Search, cinema-format filters and real date switching
+- Closest-first cinema results and official booking-link handoff
+- Honest seat-status handling: availability is confirmed by the cinema, never fabricated
+- Responsive layouts, accessible controls and reduced-motion support
 - Site-specific Open Graph and X sharing metadata
 
-## Important data note
+## Live cinema credentials
 
-This published version is a product demonstrator. Film listings, showtimes and occupancy levels are representative sample data, not live cinema inventory. A public live service should connect a licensed UK cinema showtimes and availability feed, and should continue to confirm prices and remaining seats on the cinema's official website.
+Live listings require licensed MovieGlu production access. Copy `.env.example` to `.env.local` and fill in:
+
+```text
+MOVIEGLU_CLIENT=
+MOVIEGLU_API_KEY=
+MOVIEGLU_AUTHORIZATION=
+```
+
+Request access from [MovieGlu](https://developer.movieglu.com/). Evaluation data must not be published publicly under MovieGlu's evaluation terms; use licensed production credentials for a public deployment.
+
+If credentials are absent, ReelNear still resolves the exact postcode but shows a truthful provider-setup message instead of fictional films or showtimes.
 
 ## Run locally
 

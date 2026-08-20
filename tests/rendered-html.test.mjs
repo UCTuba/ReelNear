@@ -21,8 +21,10 @@ test("server-renders ReelNear with production metadata", async () => {
   const html = await response.text();
   assert.match(html, /<title>ReelNear — UK cinema showtimes near you<\/title>/i);
   assert.match(html, /Great films\./);
-  assert.match(html, /Now showing near/);
+  assert.match(html, /Find what’s showing near you/);
   assert.match(html, /Official booking/);
-  assert.match(html, /Sample listings/);
+  assert.match(html, /Exact postcode area/);
+  assert.match(html, /licensed cinema feed/);
+  assert.doesNotMatch(html, /The Last Horizon|Sample listings|representative sample data/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });

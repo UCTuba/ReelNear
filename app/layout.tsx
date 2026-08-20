@@ -12,18 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: base,
     title: "ReelNear — UK cinema showtimes near you",
-    description: "Discover nearby UK cinemas, compare showtimes and availability, then book on the cinema’s official website.",
+    description: "Use a full UK postcode to discover nearby cinemas and published showtimes, then confirm live seats on the cinema’s official website.",
     applicationName: "ReelNear",
     openGraph: {
       title: "ReelNear — Great films. Close to home.",
-      description: "A privacy-conscious UK cinema guide for nearby films, showtimes and official booking links.",
+      description: "A privacy-conscious UK cinema guide for postcode-level discovery, published showtimes and official booking links.",
       type: "website",
       images: [{ url: imageUrl, width: 1200, height: 630, alt: "ReelNear — Great films. Close to home." }],
     },
     twitter: {
       card: "summary_large_image",
       title: "ReelNear — Great films. Close to home.",
-      description: "Find nearby UK cinema showtimes and continue to official booking sites.",
+      description: "Find postcode-level UK cinema showtimes and continue to official booking sites.",
       images: [imageUrl],
     },
   };
