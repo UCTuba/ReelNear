@@ -1,5 +1,7 @@
 const MOVIEGLU_BASE_URL =
   process.env.MOVIEGLU_BASE_URL ?? "https://api-gate2.movieglu.com/";
+const MOVIEGLU_API_VERSION = process.env.MOVIEGLU_API_VERSION ?? "v201";
+const MOVIEGLU_TERRITORY = process.env.MOVIEGLU_TERRITORY ?? "UK";
 
 export type MovieGluCinema = {
   cinema_id: number;
@@ -23,11 +25,11 @@ export function isMovieGluConfigured() {
 function movieGluHeaders(latitude: number, longitude: number) {
   return {
     accept: "application/json",
-    "api-version": "v200",
+    "api-version": MOVIEGLU_API_VERSION,
     authorization: process.env.MOVIEGLU_AUTHORIZATION ?? "",
     client: process.env.MOVIEGLU_CLIENT ?? "",
     "x-api-key": process.env.MOVIEGLU_API_KEY ?? "",
-    territory: "UK",
+    territory: MOVIEGLU_TERRITORY,
     geolocation: `${latitude.toFixed(6)};${longitude.toFixed(6)}`,
     "device-datetime": new Date().toISOString(),
   };

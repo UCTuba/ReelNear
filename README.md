@@ -22,6 +22,8 @@ Live listings require licensed MovieGlu production access. Copy `.env.example` t
 MOVIEGLU_CLIENT=
 MOVIEGLU_API_KEY=
 MOVIEGLU_AUTHORIZATION=
+MOVIEGLU_API_VERSION=v201
+MOVIEGLU_TERRITORY=UK
 ```
 
 Request access from [MovieGlu](https://developer.movieglu.com/). Evaluation data must not be published publicly under MovieGlu's evaluation terms; use licensed production credentials for a public deployment.
