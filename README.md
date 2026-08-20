@@ -58,3 +58,10 @@ npm test
 ```
 
 The application uses vinext and produces a Cloudflare Worker-compatible build for Sites hosting.
+
+## Deploy to Vercel
+
+Import the repository as a Next.js project. The checked-in `vercel.json` uses
+the standard Next.js production build while preserving the existing vinext
+build for Sites hosting. Add the MovieGlu and MDBList values from `.env.example`
+as sensitive Production and Preview environment variables before deploying.
