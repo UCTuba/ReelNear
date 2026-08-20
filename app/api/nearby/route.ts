@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   isMovieGluConfigured,
+  isMovieGluSandbox,
   movieGluRequest,
   officialCinemaFallback,
   type MovieGluCinema,
@@ -311,6 +312,7 @@ export async function GET(request: NextRequest) {
       longitude,
       precision: postcodeInput ? "postcode" : "device",
     };
+    const sandboxMode = isMovieGluSandbox();
 
     if (!isMovieGluConfigured()) {
       return NextResponse.json(
@@ -373,14 +375,19 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json({
       source: "movieglu",
+      dataMode: sandboxMode ? "sandbox" : "live",
       location,
       date: requestedDate,
       movies,
       cinemaCount: cinemas.length,
       ratingsConfigured: isMdbListConfigured(),
       message: movies.length
-        ? null
-        : "No published showtimes were returned for this area and date.",
+        ? sandboxMode
+          ? "MovieGlu sandbox demonstration data is active. These are test listings and are not tied to your UK postcode."
+          : null
+        : sandboxMode
+          ? "The MovieGlu sandbox did not return test showtimes for this date."
+          : "No published showtimes were returned for this area and date.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load nearby cinema listings.";

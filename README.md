@@ -30,6 +30,19 @@ Request access from [MovieGlu](https://developer.movieglu.com/). Evaluation data
 
 If credentials are absent, ReelNear still resolves the exact postcode but shows a truthful provider-setup message instead of fictional films or showtimes.
 
+### MovieGlu sandbox mode
+
+For a non-commercial demonstration, configure MovieGlu's `XX` sandbox credentials and set:
+
+```text
+MOVIEGLU_TERRITORY=XX
+MOVIEGLU_SANDBOX_GEOLOCATION=-22.0;14.0
+```
+
+ReelNear keeps the UK postcode flow for product demonstration, but sends the
+documented fixed test geolocation to MovieGlu. The interface prominently marks
+sandbox films, cinemas and showtimes as test data rather than local UK results.
+
 ## External ratings
 
 ReelNear does not scrape Letterboxd or Rotten Tomatoes. To show those values, create an MDBList API key and add it to `.env.local`:

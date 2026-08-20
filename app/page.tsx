@@ -51,6 +51,7 @@ type LocationInfo = {
 
 type NearbyResponse = {
   source?: "movieglu" | "unconfigured";
+  dataMode?: "live" | "sandbox";
   location?: LocationInfo;
   date?: string;
   movies?: Movie[];
@@ -175,6 +176,7 @@ export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [cinemaCount, setCinemaCount] = useState(0);
   const [ratingsConfigured, setRatingsConfigured] = useState(false);
+  const [sandboxMode, setSandboxMode] = useState(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [booking, setBooking] = useState<BookingState | null>(null);
 
@@ -199,6 +201,7 @@ export default function Home() {
     setLocationMessage("");
     setLoadMessage("");
     setRatingsConfigured(false);
+    setSandboxMode(false);
     setSelectedMovie(null);
 
     const params = new URLSearchParams({ date });
@@ -219,6 +222,7 @@ export default function Home() {
       setMovies(payload.movies ?? []);
       setCinemaCount(payload.cinemaCount ?? 0);
       setRatingsConfigured(Boolean(payload.ratingsConfigured));
+      setSandboxMode(payload.dataMode === "sandbox");
       setLoadMessage(payload.message ?? "");
 
       if (response.status === 503 && payload.source === "unconfigured") {
@@ -320,20 +324,27 @@ export default function Home() {
           <nav aria-label="Primary navigation">
             <button className="nav-active" onClick={() => setSelectedMovie(null)}>Movies</button>
             <button onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })}>How it works</button>
-            <span className={`demo-pill ${loadState === "ready" ? "live" : ""}`}>{loadState === "ready" ? "Live listings" : "Live feed setup"}</span>
+            <span className={`demo-pill ${sandboxMode ? "sandbox" : loadState === "ready" ? "live" : ""}`}>{sandboxMode ? "Sandbox demo" : loadState === "ready" ? "Live listings" : "Live feed setup"}</span>
           </nav>
           <span>No fees · Book with the cinema</span>
         </div>
       </header>
+
+      {sandboxMode && (
+        <aside className="sandbox-banner" role="status">
+          <strong>MovieGlu sandbox demonstration</strong>
+          <span>The films, cinemas and showtimes below are test data from MovieGlu’s XX territory—not real listings near {locationLabel}. Your UK postcode is used only to demonstrate the location experience.</span>
+        </aside>
+      )}
 
       {!selectedMovie ? (
         <>
           <section className="hero">
             <div className="hero-content">
               <div>
-                <p className="eyebrow"><span /> {location ? `POSTCODE-LEVEL RESULTS · ${locationLabel}` : "LIVE UK CINEMA DISCOVERY"}</p>
+                <p className="eyebrow"><span /> {sandboxMode ? "MOVIEGLU SANDBOX TEST DATA" : location ? `POSTCODE-LEVEL RESULTS · ${locationLabel}` : "LIVE UK CINEMA DISCOVERY"}</p>
                 <h1>Great films.<br /><em>Close to home.</em></h1>
-                <p className="hero-copy">Use a full postcode or your device location to find the closest cinemas and their published showtimes. Complete seat selection and payment on the cinema’s official website.</p>
+                <p className="hero-copy">{sandboxMode ? "Explore MovieGlu’s test catalogue while ReelNear demonstrates its postcode, film, cinema and showtime experience. Sandbox results are not local UK listings." : "Use a full postcode or your device location to find the closest cinemas and their published showtimes. Complete seat selection and payment on the cinema’s official website."}</p>
                 <div className="hero-actions">
                   <button className="primary-button" onClick={() => setLocationOpen(true)}>{location ? "Change location" : "Find films near me"} <span>→</span></button>
                   {location && <button className="text-button" onClick={() => document.getElementById("movies")?.scrollIntoView({ behavior: "smooth" })}><span className="target-icon">◎</span> View results</button>}
@@ -341,10 +352,10 @@ export default function Home() {
               </div>
               <div className="hero-ticket" aria-label="Nearby cinema overview">
                 <div className="ticket-main">
-                  <p>{loadState === "ready" ? "PUBLISHED SHOWTIMES" : "YOUR LOCAL CINEMA GUIDE"}</p>
+                  <p>{sandboxMode ? "SANDBOX SHOWTIMES" : loadState === "ready" ? "PUBLISHED SHOWTIMES" : "YOUR LOCAL CINEMA GUIDE"}</p>
                   <strong>{loadState === "loading" ? "…" : loadState === "ready" ? totalShowtimes : "LIVE"}</strong>
-                  <span>{loadState === "ready" ? `showtimes across ${cinemaCount} nearby cinemas` : "exact area · official links · no booking fees"}</span>
-                  <div className="mini-status-row"><i className={`status-dot ${loadState === "ready" ? "available" : "unknown"}`} /> {loadState === "ready" ? "Listings loaded from the cinema feed" : "Waiting for a licensed data connection"}</div>
+                  <span>{loadState === "ready" ? `showtimes across ${cinemaCount} ${sandboxMode ? "test" : "nearby"} cinemas` : "exact area · official links · no booking fees"}</span>
+                  <div className="mini-status-row"><i className={`status-dot ${loadState === "ready" ? "available" : "unknown"}`} /> {sandboxMode ? "MovieGlu test feed connected" : loadState === "ready" ? "Listings loaded from the cinema feed" : "Waiting for a licensed data connection"}</div>
                 </div>
                 <div className="ticket-stub">
                   <span>{location?.postcode?.replace(" ", "").slice(0, 4) ?? "NEAR"}</span>
@@ -356,17 +367,17 @@ export default function Home() {
           </section>
 
           <section className="trust-strip" aria-label="Service benefits">
-            <div><span>◎</span><p><strong>Exact postcode area</strong><small>No more city-level guessing</small></p></div>
-            <div><span>◷</span><p><strong>Published showtimes</strong><small>From a licensed cinema feed</small></p></div>
-            <div><span>↗</span><p><strong>Official booking</strong><small>Live seats confirmed at checkout</small></p></div>
+            <div><span>◎</span><p><strong>Exact postcode area</strong><small>{sandboxMode ? "Location flow demonstrated" : "No more city-level guessing"}</small></p></div>
+            <div><span>◷</span><p><strong>{sandboxMode ? "Test showtimes" : "Published showtimes"}</strong><small>{sandboxMode ? "From MovieGlu’s sandbox feed" : "From a licensed cinema feed"}</small></p></div>
+            <div><span>↗</span><p><strong>{sandboxMode ? "Booking handoff demo" : "Official booking"}</strong><small>{sandboxMode ? "No real booking is completed here" : "Live seats confirmed at checkout"}</small></p></div>
           </section>
 
           <section className="movie-section" id="movies">
             <div className="section-heading">
               <div>
-                <p className="eyebrow"><span /> {loadState === "ready" ? "LIVE CINEMA DATA" : "NEARBY LISTINGS"}</p>
-                <h2>{location ? `Now showing near ${locationLabel}` : "Find what’s showing near you"}</h2>
-                <p>{loadState === "ready" ? `${movies.length} films · ${totalShowtimes} published showtimes` : "Enter a full postcode to begin"}</p>
+                <p className="eyebrow"><span /> {sandboxMode ? "MOVIEGLU XX TEST FEED" : loadState === "ready" ? "LIVE CINEMA DATA" : "NEARBY LISTINGS"}</p>
+                <h2>{sandboxMode ? "MovieGlu sandbox listings" : location ? `Now showing near ${locationLabel}` : "Find what’s showing near you"}</h2>
+                <p>{loadState === "ready" ? `${movies.length} films · ${totalShowtimes} ${sandboxMode ? "test" : "published"} showtimes` : "Enter a full postcode to begin"}</p>
               </div>
               <div className="day-switcher" aria-label="Choose date">
                 {dates.map((item) => (
@@ -435,7 +446,7 @@ export default function Home() {
             <div className="details-movie">
               <Poster movie={selectedMovie} compact />
               <div>
-                <p className="eyebrow"><span /> PUBLISHED SHOWTIMES NEAR {locationLabel.toUpperCase()}</p>
+                <p className="eyebrow"><span /> {sandboxMode ? "SANDBOX TEST SHOWTIMES" : `PUBLISHED SHOWTIMES NEAR ${locationLabel.toUpperCase()}`}</p>
                 <h1>{selectedMovie.title}</h1>
                 <p className="movie-tagline">{selectedMovie.advisory || "Choose a cinema and time, then confirm live seats on the official booking site."}</p>
                 <MovieRatings movie={selectedMovie} configured={ratingsConfigured} dark />
@@ -455,8 +466,8 @@ export default function Home() {
               {selectedMovie.cinemas.map((cinema) => (
                 <article className="cinema-card" key={cinema.id}>
                   <div className="cinema-info">
-                    <div className="cinema-name-line"><span className="heart">◎</span><div><h3>{cinema.name}</h3><p>{cinema.address}{cinema.postcode ? ` · ${cinema.postcode}` : ""} · <strong>{cinema.distanceMiles.toFixed(1)} mi</strong></p></div></div>
-                    <div className="amenities"><span>✓ Published showtimes</span><span>↗ Official booking</span></div>
+                    <div className="cinema-name-line"><span className="heart">◎</span><div><h3>{cinema.name}</h3><p>{cinema.address}{cinema.postcode ? ` · ${cinema.postcode}` : ""} · <strong>{sandboxMode ? "Test cinema" : `${cinema.distanceMiles.toFixed(1)} mi`}</strong></p></div></div>
+                    <div className="amenities"><span>✓ {sandboxMode ? "Sandbox showtimes" : "Published showtimes"}</span><span>↗ {sandboxMode ? "Handoff demonstration" : "Official booking"}</span></div>
                   </div>
                   <div className="times">
                     {cinema.showtimes.map((showtime, index) => (
@@ -476,14 +487,14 @@ export default function Home() {
         <div><p className="eyebrow"><span /> ACCURATE BY DESIGN</p><h2>From postcode to the cinema’s checkout.</h2></div>
         <ol>
           <li><span>01</span><strong>Set your exact area</strong><p>A full postcode is resolved to postcode-level coordinates.</p></li>
-          <li><span>02</span><strong>Load real listings</strong><p>A licensed provider returns nearby cinemas and their published times.</p></li>
+          <li><span>02</span><strong>{sandboxMode ? "Load test listings" : "Load real listings"}</strong><p>{sandboxMode ? "MovieGlu’s sandbox returns demonstration films, cinemas and times." : "A licensed provider returns nearby cinemas and their published times."}</p></li>
           <li><span>03</span><strong>Confirm live seats</strong><p>The cinema’s own secure checkout confirms availability and payment.</p></li>
         </ol>
       </section>
 
       <footer>
         <div className="footer-brand"><span className="brand-mark"><span /></span><div><strong>REEL<span>NEAR</span></strong><p>Your neighbourhood cinema guide.</p></div></div>
-        <p className="disclaimer"><strong>Data promise:</strong> ReelNear does not invent films, showtimes, ratings or seat counts. Postcodes are resolved through Postcodes.io and are not stored by ReelNear. Cinema listings require a licensed live provider. Letterboxd and Rotten Tomatoes values, when available, are supplied through the MDBList API and may change. Final prices, seat availability and booking terms are always confirmed on the cinema’s official website.</p>
+        <p className="disclaimer"><strong>Data promise:</strong> ReelNear does not invent films, showtimes, ratings or seat counts. Postcodes are resolved through Postcodes.io and are not stored by ReelNear. {sandboxMode ? "This deployment is connected to MovieGlu’s XX sandbox, so displayed films, cinemas and showtimes are demonstration data and are not local UK listings." : "Cinema listings require a licensed live provider."} Letterboxd and Rotten Tomatoes values, when available, are supplied through the MDBList API and may change. Final prices, seat availability and booking terms are always confirmed on the cinema’s official website.</p>
         <div className="footer-bottom"><span>© 2026 ReelNear</span><span>Postcode-level discovery · No ticket sales on ReelNear · Unaffiliated with BookMyShow</span></div>
       </footer>
 
@@ -509,7 +520,7 @@ export default function Home() {
           <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
             <button className="modal-close" onClick={() => setBooking(null)} aria-label="Close booking handoff">×</button>
             <div className="handoff-icon">↗</div>
-            <p className="eyebrow"><span /> OFFICIAL BOOKING HANDOFF</p>
+            <p className="eyebrow"><span /> {sandboxMode ? "SANDBOX HANDOFF DEMO" : "OFFICIAL BOOKING HANDOFF"}</p>
             <h2 id="booking-title">Continue to {booking.cinema.name}</h2>
             <div className="booking-summary"><strong>{selectedMovie.title}</strong><span>{booking.cinema.name}</span><span>{selectedDateLabel} · {booking.showtime.time} · {booking.showtime.format}</span></div>
             <p>{booking.status === "loading" ? "Preparing the cinema’s official booking link…" : booking.status === "ready" ? "The cinema will confirm live seats, price and accessibility options before payment." : "A show-specific deep link was unavailable, so this opens the cinema’s official site or an official-site search instead."}</p>

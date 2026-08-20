@@ -153,6 +153,10 @@ footer { background: #121013; color: white; padding: 50px max(28px, calc((100vw 
 /* Live-data states */
 .search-box input:disabled { color: #aaa2a6; cursor: not-allowed; }
 .demo-pill.live { color: #1c7554; background: #e9f6f0; border-color: #c8eadc; }
+.demo-pill.sandbox { color: #795a08; background: #fff5cf; border-color: #edd27a; }
+.sandbox-banner { display: flex; justify-content: center; align-items: center; gap: 13px; padding: 12px max(20px, calc((100vw - 1184px)/2)); color: #5f4708; background: #fff3bd; border-bottom: 1px solid #ead17a; font-size: 11px; line-height: 1.5; }
+.sandbox-banner strong { flex: 0 0 auto; text-transform: uppercase; letter-spacing: .7px; font-size: 9px; }
+.sandbox-banner span { color: #755f27; }
 .status-dot.unknown { background: var(--grey); }
 
 .poster-live::before { background: linear-gradient(145deg, #221b25 0%, #7a1631 55%, #d72e4b 100%); }
@@ -191,4 +195,5 @@ footer { background: #121013; color: white; padding: 50px max(28px, calc((100vw 
   .loading-grid { grid-template-columns: 1fr 1fr; gap: 32px 13px; }
   .provider-state { grid-template-columns: 1fr; padding: 26px 20px; }
   .provider-state h3 { font-size: 26px; }
+  .sandbox-banner { align-items: flex-start; flex-direction: column; gap: 3px; }
 }

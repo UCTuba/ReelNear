@@ -1,7 +1,10 @@
 const MOVIEGLU_BASE_URL =
   process.env.MOVIEGLU_BASE_URL ?? "https://api-gate2.movieglu.com/";
 const MOVIEGLU_API_VERSION = process.env.MOVIEGLU_API_VERSION ?? "v201";
-const MOVIEGLU_TERRITORY = process.env.MOVIEGLU_TERRITORY ?? "UK";
+const MOVIEGLU_TERRITORY = (
+  process.env.MOVIEGLU_TERRITORY ?? "UK"
+).toUpperCase();
+const DEFAULT_SANDBOX_GEOLOCATION = "-22.0;14.0";
 
 export type MovieGluCinema = {
   cinema_id: number;
@@ -22,7 +25,36 @@ export function isMovieGluConfigured() {
   );
 }
 
+export function isMovieGluSandbox() {
+  return MOVIEGLU_TERRITORY === "XX";
+}
+
+function requestGeolocation(latitude: number, longitude: number) {
+  if (!isMovieGluSandbox()) return { latitude, longitude };
+
+  const configured =
+    process.env.MOVIEGLU_SANDBOX_GEOLOCATION ??
+    DEFAULT_SANDBOX_GEOLOCATION;
+  const [sandboxLatitude, sandboxLongitude] = configured
+    .split(";")
+    .map(Number);
+
+  if (
+    Number.isFinite(sandboxLatitude) &&
+    sandboxLatitude >= -90 &&
+    sandboxLatitude <= 90 &&
+    Number.isFinite(sandboxLongitude) &&
+    sandboxLongitude >= -180 &&
+    sandboxLongitude <= 180
+  ) {
+    return { latitude: sandboxLatitude, longitude: sandboxLongitude };
+  }
+
+  return { latitude: -22, longitude: 14 };
+}
+
 function movieGluHeaders(latitude: number, longitude: number) {
+  const requestLocation = requestGeolocation(latitude, longitude);
   return {
     accept: "application/json",
     "api-version": MOVIEGLU_API_VERSION,
@@ -30,7 +62,7 @@ function movieGluHeaders(latitude: number, longitude: number) {
     client: process.env.MOVIEGLU_CLIENT ?? "",
     "x-api-key": process.env.MOVIEGLU_API_KEY ?? "",
     territory: MOVIEGLU_TERRITORY,
-    geolocation: `${latitude.toFixed(6)};${longitude.toFixed(6)}`,
+    geolocation: `${requestLocation.latitude.toFixed(6)};${requestLocation.longitude.toFixed(6)}`,
     "device-datetime": new Date().toISOString(),
   };
 }
