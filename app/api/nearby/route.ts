@@ -5,7 +5,11 @@ import {
   officialCinemaFallback,
   type MovieGluCinema,
 } from "@/lib/movieglu";
-import { getExternalRatings, type ExternalRatings } from "@/lib/mdblist";
+import {
+  getExternalRatings,
+  isMdbListConfigured,
+  type ExternalRatings,
+} from "@/lib/mdblist";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +42,34 @@ type ProviderFilm = {
   film_image?: string;
   synopsis_long?: string;
   showings?: Record<string, ProviderShowing>;
+};
+
+type ProviderImageSize = {
+  film_image?: string;
+};
+
+type ProviderImageEntry = {
+  image_orientation?: string;
+  small?: ProviderImageSize;
+  medium?: ProviderImageSize;
+  large?: ProviderImageSize;
+  xlarge?: ProviderImageSize;
+  xxlarge?: ProviderImageSize;
+};
+
+type ProviderImages = {
+  poster?: Record<string, ProviderImageEntry>;
+  still?: Record<string, ProviderImageEntry>;
+};
+
+type NowShowingFilm = {
+  film_id: number;
+  imdb_title_id?: string;
+  images?: ProviderImages;
+};
+
+type NowShowingResponse = {
+  films?: NowShowingFilm[];
 };
 
 type CinemaShowtimesResponse = {
@@ -75,6 +107,62 @@ type LiveMovie = {
   totalShowtimes: number;
   ratings: ExternalRatings;
 };
+
+const POSTER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+let posterCache: {
+  expiresAt: number;
+  catalog: Map<string, string>;
+} | null = null;
+
+function imageUrl(entry: ProviderImageEntry) {
+  for (const size of ["medium", "large", "xlarge", "xxlarge", "small"] as const) {
+    const candidate = entry[size]?.film_image?.trim();
+    if (candidate && candidate.startsWith("https://")) return candidate;
+  }
+  return null;
+}
+
+function bestProviderImage(images?: ProviderImages) {
+  const posters = Object.values(images?.poster ?? {});
+  const portraitPosters = posters.filter(
+    (entry) => entry.image_orientation?.toLowerCase() === "portrait",
+  );
+  const stills = Object.values(images?.still ?? {});
+
+  for (const entry of [...portraitPosters, ...posters, ...stills]) {
+    const candidate = imageUrl(entry);
+    if (candidate) return candidate;
+  }
+  return null;
+}
+
+async function getPosterCatalog(latitude: number, longitude: number) {
+  if (posterCache && posterCache.expiresAt > Date.now()) {
+    return posterCache.catalog;
+  }
+
+  try {
+    const response = await movieGluRequest<NowShowingResponse>(
+      "filmsNowShowing/?n=25",
+      latitude,
+      longitude,
+    );
+    const catalog = new Map<string, string>();
+    for (const film of response.films ?? []) {
+      const image = bestProviderImage(film.images);
+      if (!image) continue;
+      catalog.set(String(film.film_id), image);
+      if (film.imdb_title_id) catalog.set(film.imdb_title_id, image);
+    }
+    posterCache = {
+      expiresAt: Date.now() + POSTER_CACHE_TTL_MS,
+      catalog,
+    };
+    return catalog;
+  } catch {
+    return new Map<string, string>();
+  }
+}
 
 function validCoordinate(value: string | null, min: number, max: number) {
   if (!value) return null;
@@ -265,10 +353,20 @@ export async function GET(request: NextRequest) {
       .map((result) => result.value);
 
     const movies = mergeProviderResults(cinemas, schedules);
-    const ratings = await getExternalRatings(
-      movies.flatMap((movie) => (movie.imdbId ? [movie.imdbId] : [])),
+    const imdbIds = movies.flatMap((movie) =>
+      movie.imdbId ? [movie.imdbId] : [],
     );
+    const [posterCatalog, ratings] = await Promise.all([
+      getPosterCatalog(latitude, longitude),
+      getExternalRatings(imdbIds),
+    ]);
     for (const movie of movies) {
+      if (!movie.image) {
+        movie.image =
+          posterCatalog.get(String(movie.providerFilmId)) ??
+          (movie.imdbId ? posterCatalog.get(movie.imdbId) : undefined) ??
+          null;
+      }
       if (movie.imdbId) {
         movie.ratings = ratings.get(movie.imdbId) ?? movie.ratings;
       }
@@ -279,6 +377,7 @@ export async function GET(request: NextRequest) {
       date: requestedDate,
       movies,
       cinemaCount: cinemas.length,
+      ratingsConfigured: isMdbListConfigured(),
       message: movies.length
         ? null
         : "No published showtimes were returned for this area and date.",

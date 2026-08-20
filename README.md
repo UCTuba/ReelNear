@@ -6,7 +6,7 @@ ReelNear is a privacy-conscious UK cinema discovery experience. A visitor can en
 
 - Exact full-postcode geocoding through Postcodes.io
 - High-accuracy browser geolocation with postcode reverse lookup
-- A server-side MovieGlu adapter for nearby cinemas, live films and published showtimes
+- A server-side MovieGlu adapter for nearby cinemas, live films, licensed artwork and published showtimes
 - Search, cinema-format filters and real date switching
 - Closest-first cinema results and official booking-link handoff
 - Optional Letterboxd and Rotten Tomatoes ratings through the documented MDBList API
@@ -38,7 +38,7 @@ ReelNear does not scrape Letterboxd or Rotten Tomatoes. To show those values, cr
 MDBLIST_API_KEY=
 ```
 
-MDBList documents a free allowance of 1,000 requests per day. ReelNear uses IMDb IDs from the cinema feed, requests ratings in batches, caches results for six hours, and shows a dash when a score is unavailable instead of guessing.
+MDBList documents a free allowance of 1,000 requests per day. ReelNear uses IMDb IDs from the cinema feed, requests ratings in batches, caches results for six hours, and shows a clear setup state when the key is absent. Once connected, a dash means that the source has no score for that film.
 
 ## Run locally
 

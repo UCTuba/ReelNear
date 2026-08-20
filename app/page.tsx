@@ -55,6 +55,7 @@ type NearbyResponse = {
   date?: string;
   movies?: Movie[];
   cinemaCount?: number;
+  ratingsConfigured?: boolean;
   message?: string | null;
 };
 
@@ -65,14 +66,6 @@ type BookingState = {
   showtime: Showtime;
   url: string | null;
   status: "loading" | "ready" | "fallback";
-};
-
-const AVAILABILITY: Record<Availability, { label: string; className: string }> = {
-  unknown: { label: "Check live seats", className: "unknown" },
-  available: { label: "Available", className: "available" },
-  filling: { label: "Filling fast", className: "filling" },
-  last: { label: "Last seats", className: "last" },
-  sold: { label: "Sold out", className: "sold" },
 };
 
 function localDate(offset = 0) {
@@ -106,7 +99,17 @@ function dateOptions() {
 function Poster({ movie, compact = false }: { movie: Movie; compact?: boolean }) {
   return (
     <div className={`poster poster-live ${compact ? "poster-compact" : ""}`}>
-      {movie.image ? <img src={movie.image} alt={`Poster for ${movie.title}`} /> : <div className="poster-grain" />}
+      {movie.image ? (
+        <img
+          src={movie.image}
+          alt={`Poster for ${movie.title}`}
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      ) : (
+        <div className="poster-grain" />
+      )}
       <div className="poster-shade" />
       <div className="poster-kicker">LIVE CINEMA LISTING</div>
       <div className="poster-title">{movie.title}</div>
@@ -115,10 +118,27 @@ function Poster({ movie, compact = false }: { movie: Movie; compact?: boolean })
   );
 }
 
-function MovieRatings({ movie, dark = false }: { movie: Movie; dark?: boolean }) {
+function MovieRatings({
+  movie,
+  configured,
+  dark = false,
+}: {
+  movie: Movie;
+  configured: boolean;
+  dark?: boolean;
+}) {
   const letterboxd = movie.ratings?.letterboxd;
   const rottenTomatoes = movie.ratings?.rottenTomatoes;
   const available = letterboxd !== null || rottenTomatoes !== null;
+
+  if (!configured) {
+    return (
+      <div className={`ratings-setup ${dark ? "dark" : ""}`}>
+        <span>LETTERBOXD + ROTTEN TOMATOES</span>
+        <strong>Ratings source not connected</strong>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -141,7 +161,7 @@ function MovieRatings({ movie, dark = false }: { movie: Movie; dark?: boolean })
 }
 
 export default function Home() {
-  const dates = useMemo(dateOptions, []);
+  const dates = useMemo(() => dateOptions(), []);
   const [selectedDate, setSelectedDate] = useState(dates[0].value);
   const [location, setLocation] = useState<LocationInfo | null>(null);
   const [locationOpen, setLocationOpen] = useState(true);
@@ -154,6 +174,7 @@ export default function Home() {
   const [loadMessage, setLoadMessage] = useState("");
   const [movies, setMovies] = useState<Movie[]>([]);
   const [cinemaCount, setCinemaCount] = useState(0);
+  const [ratingsConfigured, setRatingsConfigured] = useState(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [booking, setBooking] = useState<BookingState | null>(null);
 
@@ -177,6 +198,7 @@ export default function Home() {
     setLocationLoading(true);
     setLocationMessage("");
     setLoadMessage("");
+    setRatingsConfigured(false);
     setSelectedMovie(null);
 
     const params = new URLSearchParams({ date });
@@ -196,6 +218,7 @@ export default function Home() {
       }
       setMovies(payload.movies ?? []);
       setCinemaCount(payload.cinemaCount ?? 0);
+      setRatingsConfigured(Boolean(payload.ratingsConfigured));
       setLoadMessage(payload.message ?? "");
 
       if (response.status === 503 && payload.source === "unconfigured") {
@@ -392,7 +415,7 @@ export default function Home() {
                     </button>
                     <button className="movie-title-button" onClick={() => setSelectedMovie(movie)}>{movie.title}</button>
                     <p>{movie.formats.join(" · ") || "Standard"}</p>
-                    <MovieRatings movie={movie} />
+                    <MovieRatings movie={movie} configured={ratingsConfigured} />
                     <div className="movie-meta"><span>{movie.certification}</span><span>{movie.cinemas.length} cinemas</span><span>{movie.totalShowtimes} times</span></div>
                     <button className="showtimes-link" onClick={() => setSelectedMovie(movie)}>View {selectedDateLabel.toLowerCase()} <span>→</span></button>
                   </article>
@@ -415,7 +438,7 @@ export default function Home() {
                 <p className="eyebrow"><span /> PUBLISHED SHOWTIMES NEAR {locationLabel.toUpperCase()}</p>
                 <h1>{selectedMovie.title}</h1>
                 <p className="movie-tagline">{selectedMovie.advisory || "Choose a cinema and time, then confirm live seats on the official booking site."}</p>
-                <MovieRatings movie={selectedMovie} dark />
+                <MovieRatings movie={selectedMovie} configured={ratingsConfigured} dark />
                 <div className="detail-rating"><b>{selectedMovie.certification}</b><span>{selectedMovie.totalShowtimes} showtimes at {selectedMovie.cinemas.length} nearby cinemas</span></div>
                 <div className="detail-chips"><span>{selectedMovie.formats.join(" · ") || "Standard"}</span><span>{selectedDateLabel}</span><span>{locationLabel}</span></div>
               </div>
