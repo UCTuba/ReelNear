@@ -9,6 +9,7 @@ ReelNear is a privacy-conscious UK cinema discovery experience. A visitor can en
 - A server-side MovieGlu adapter for nearby cinemas, live films and published showtimes
 - Search, cinema-format filters and real date switching
 - Closest-first cinema results and official booking-link handoff
+- Optional Letterboxd and Rotten Tomatoes ratings through the documented MDBList API
 - Honest seat-status handling: availability is confirmed by the cinema, never fabricated
 - Responsive layouts, accessible controls and reduced-motion support
 - Site-specific Open Graph and X sharing metadata
@@ -26,6 +27,16 @@ MOVIEGLU_AUTHORIZATION=
 Request access from [MovieGlu](https://developer.movieglu.com/). Evaluation data must not be published publicly under MovieGlu's evaluation terms; use licensed production credentials for a public deployment.
 
 If credentials are absent, ReelNear still resolves the exact postcode but shows a truthful provider-setup message instead of fictional films or showtimes.
+
+## External ratings
+
+ReelNear does not scrape Letterboxd or Rotten Tomatoes. To show those values, create an MDBList API key and add it to `.env.local`:
+
+```text
+MDBLIST_API_KEY=
+```
+
+MDBList documents a free allowance of 1,000 requests per day. ReelNear uses IMDb IDs from the cinema feed, requests ratings in batches, caches results for six hours, and shows a dash when a score is unavailable instead of guessing.
 
 ## Run locally
 

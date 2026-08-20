@@ -25,6 +25,7 @@ type Cinema = {
 type Movie = {
   id: string;
   providerFilmId: number;
+  imdbId: string | null;
   title: string;
   certification: string;
   advisory: string;
@@ -32,6 +33,11 @@ type Movie = {
   formats: string[];
   cinemas: Cinema[];
   totalShowtimes: number;
+  ratings: {
+    letterboxd: number | null;
+    rottenTomatoes: number | null;
+    source: "mdblist" | null;
+  };
 };
 
 type LocationInfo = {
@@ -105,6 +111,31 @@ function Poster({ movie, compact = false }: { movie: Movie; compact?: boolean })
       <div className="poster-kicker">LIVE CINEMA LISTING</div>
       <div className="poster-title">{movie.title}</div>
       <div className="poster-credit">SHOWTIMES NEAR YOU</div>
+    </div>
+  );
+}
+
+function MovieRatings({ movie, dark = false }: { movie: Movie; dark?: boolean }) {
+  const letterboxd = movie.ratings?.letterboxd;
+  const rottenTomatoes = movie.ratings?.rottenTomatoes;
+  const available = letterboxd !== null || rottenTomatoes !== null;
+
+  return (
+    <div
+      className={`source-ratings ${dark ? "dark" : ""} ${available ? "" : "ratings-unavailable"}`}
+      aria-label={available ? "External film ratings" : "External ratings unavailable"}
+      title={available ? "Ratings supplied through MDBList" : "Connect an MDBList API key to load external ratings"}
+    >
+      <span className="letterboxd-score">
+        <small>LETTERBOXD</small>
+        <strong>{letterboxd !== null ? letterboxd.toFixed(1) : "—"}</strong>
+        <i>/5</i>
+      </span>
+      <span className="tomato-score">
+        <small>ROTTEN TOMATOES</small>
+        <strong>{rottenTomatoes !== null ? Math.round(rottenTomatoes) : "—"}</strong>
+        <i>%</i>
+      </span>
     </div>
   );
 }
@@ -361,6 +392,7 @@ export default function Home() {
                     </button>
                     <button className="movie-title-button" onClick={() => setSelectedMovie(movie)}>{movie.title}</button>
                     <p>{movie.formats.join(" · ") || "Standard"}</p>
+                    <MovieRatings movie={movie} />
                     <div className="movie-meta"><span>{movie.certification}</span><span>{movie.cinemas.length} cinemas</span><span>{movie.totalShowtimes} times</span></div>
                     <button className="showtimes-link" onClick={() => setSelectedMovie(movie)}>View {selectedDateLabel.toLowerCase()} <span>→</span></button>
                   </article>
@@ -383,6 +415,7 @@ export default function Home() {
                 <p className="eyebrow"><span /> PUBLISHED SHOWTIMES NEAR {locationLabel.toUpperCase()}</p>
                 <h1>{selectedMovie.title}</h1>
                 <p className="movie-tagline">{selectedMovie.advisory || "Choose a cinema and time, then confirm live seats on the official booking site."}</p>
+                <MovieRatings movie={selectedMovie} dark />
                 <div className="detail-rating"><b>{selectedMovie.certification}</b><span>{selectedMovie.totalShowtimes} showtimes at {selectedMovie.cinemas.length} nearby cinemas</span></div>
                 <div className="detail-chips"><span>{selectedMovie.formats.join(" · ") || "Standard"}</span><span>{selectedDateLabel}</span><span>{locationLabel}</span></div>
               </div>
@@ -427,7 +460,7 @@ export default function Home() {
 
       <footer>
         <div className="footer-brand"><span className="brand-mark"><span /></span><div><strong>REEL<span>NEAR</span></strong><p>Your neighbourhood cinema guide.</p></div></div>
-        <p className="disclaimer"><strong>Data promise:</strong> ReelNear does not invent films, showtimes or seat counts. Postcodes are resolved through Postcodes.io and are not stored by ReelNear. Cinema listings require a licensed live provider. Final prices, seat availability and booking terms are always confirmed on the cinema’s official website.</p>
+        <p className="disclaimer"><strong>Data promise:</strong> ReelNear does not invent films, showtimes, ratings or seat counts. Postcodes are resolved through Postcodes.io and are not stored by ReelNear. Cinema listings require a licensed live provider. Letterboxd and Rotten Tomatoes values, when available, are supplied through the MDBList API and may change. Final prices, seat availability and booking terms are always confirmed on the cinema’s official website.</p>
         <div className="footer-bottom"><span>© 2026 ReelNear</span><span>Postcode-level discovery · No ticket sales on ReelNear · Unaffiliated with BookMyShow</span></div>
       </footer>
 

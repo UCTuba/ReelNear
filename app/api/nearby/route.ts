@@ -5,6 +5,7 @@ import {
   officialCinemaFallback,
   type MovieGluCinema,
 } from "@/lib/movieglu";
+import { getExternalRatings, type ExternalRatings } from "@/lib/mdblist";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ type LiveCinema = {
 type LiveMovie = {
   id: string;
   providerFilmId: number;
+  imdbId: string | null;
   title: string;
   certification: string;
   advisory: string;
@@ -71,6 +73,7 @@ type LiveMovie = {
   formats: string[];
   cinemas: LiveCinema[];
   totalShowtimes: number;
+  ratings: ExternalRatings;
 };
 
 function validCoordinate(value: string | null, min: number, max: number) {
@@ -130,6 +133,7 @@ function mergeProviderResults(
       const existing = movies.get(movieKey) ?? {
         id: movieKey,
         providerFilmId: film.film_id,
+        imdbId: film.imdb_title_id ?? null,
         title: film.film_name,
         certification: rating?.rating?.trim() || "NR",
         advisory: rating?.age_advisory?.trim() || "",
@@ -137,7 +141,16 @@ function mergeProviderResults(
         formats: [],
         cinemas: [],
         totalShowtimes: 0,
+        ratings: {
+          letterboxd: null,
+          rottenTomatoes: null,
+          source: null,
+        },
       };
+
+      if (!existing.imdbId && film.imdb_title_id) {
+        existing.imdbId = film.imdb_title_id;
+      }
 
       const showtimes: LiveShowtime[] = [];
       for (const [formatName, showing] of Object.entries(film.showings ?? {})) {
@@ -252,6 +265,14 @@ export async function GET(request: NextRequest) {
       .map((result) => result.value);
 
     const movies = mergeProviderResults(cinemas, schedules);
+    const ratings = await getExternalRatings(
+      movies.flatMap((movie) => (movie.imdbId ? [movie.imdbId] : [])),
+    );
+    for (const movie of movies) {
+      if (movie.imdbId) {
+        movie.ratings = ratings.get(movie.imdbId) ?? movie.ratings;
+      }
+    }
     return NextResponse.json({
       source: "movieglu",
       location,

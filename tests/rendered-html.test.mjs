@@ -25,6 +25,7 @@ test("server-renders ReelNear with production metadata", async () => {
   assert.match(html, /Official booking/);
   assert.match(html, /Exact postcode area/);
   assert.match(html, /licensed cinema feed/);
+  assert.match(html, /ratings or seat counts/);
   assert.doesNotMatch(html, /The Last Horizon|Sample listings|representative sample data/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
