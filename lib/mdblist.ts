@@ -10,6 +10,8 @@ export type ExternalRatings = {
 type RatingSource = "letterboxd" | "tomatoes";
 
 type RatingRow = {
+  id?: string | number;
+  rating?: string | number | null;
   provider_id?: string | number;
   provider_rating?: string | number | null;
   imdb_id?: string;
@@ -42,14 +44,25 @@ function asRatingRows(payload: unknown): RatingRow[] {
     items?: unknown;
     ratings?: unknown;
   };
-  if (object.provider_id !== undefined || object.imdb_id) return [object];
+  // MDBList's current batch response stores the requested ratings here:
+  // { provider_id: "imdb", provider_rating: "letterboxd", ratings: [{ id, rating }] }
+  // Check the nested collections before the outer provider metadata.
+  if (Array.isArray(object.ratings)) return asRatingRows(object.ratings);
   if (Array.isArray(object.results)) return asRatingRows(object.results);
   if (Array.isArray(object.items)) return asRatingRows(object.items);
-  if (Array.isArray(object.ratings)) return asRatingRows(object.ratings);
+  if (
+    object.id !== undefined ||
+    object.provider_id !== undefined ||
+    object.imdb_id
+  ) {
+    return [object];
+  }
   return [];
 }
 
-function toFiniteNumber(value: RatingRow["provider_rating"]) {
+function toFiniteNumber(
+  value: RatingRow["rating"] | RatingRow["provider_rating"],
+) {
   if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -76,8 +89,8 @@ async function requestRatings(ids: string[], source: RatingSource) {
   const payload = (await response.json()) as unknown;
   const ratings = new Map<string, number>();
   for (const row of asRatingRows(payload)) {
-    const id = String(row.provider_id ?? row.imdb_id ?? "").trim();
-    const rating = toFiniteNumber(row.provider_rating);
+    const id = String(row.id ?? row.provider_id ?? row.imdb_id ?? "").trim();
+    const rating = toFiniteNumber(row.rating ?? row.provider_rating);
     if (id && rating !== null) ratings.set(id, rating);
   }
   return ratings;
